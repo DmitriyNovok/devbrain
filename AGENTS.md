@@ -31,7 +31,7 @@
 devbrain/
 ├── app/
 │   ├── api/        # FastAPI-роутеры
-│   ├── services/   # бизнес-логика (индексация, поиск)
+│   ├── services/   # инструменты агента (поиск, файлы)
 │   └── models/     # pydantic-схемы
 ├── core/           # конфиг, подключение к Ollama/Qdrant
 ├── tests/

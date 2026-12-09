@@ -1,0 +1,10 @@
+# .ignore — держать в синхроне с .gitignore
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa
+id_ed25519
+secrets.json
+credentials.json

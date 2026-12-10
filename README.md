@@ -3,8 +3,9 @@
 Локальный ассистент разработчика: поиск и ответы по личной кодовой базе и документации.
 Работает только на своей машине, без доступа извне.
 
-Текущее состояние: приложение стартует, `/health` отвечает, есть инструмент
-веб-поиска через SearXNG. Клиенты Ollama и Qdrant пока объявлены как интерфейсы без реализации.
+Текущее состояние: приложение стартует, `/health` отвечает, инструмент
+веб-поиска через SearXNG и эндпоинт `POST /ask` с ответом локальной модели работают.
+Клиент Qdrant пока объявлен как интерфейс без реализации.
 
 ## Стек
 
@@ -25,7 +26,7 @@ devbrain/
 │   └── main.py     # create_app() и точка входа ASGI
 ├── core/
 │   ├── config.py   # Settings из переменных окружения
-│   ├── ollama.py   # интерфейс OllamaClient
+│   ├── ollama.py   # клиент Ollama
 │   └── qdrant.py   # интерфейс QdrantClient
 ├── searxng/
 │   └── settings.yml  # конфиг SearXNG, включает JSON API
@@ -86,6 +87,35 @@ uv run uvicorn app.main:app --reload
 | Метод | Путь | Ответ |
 |-------|------|-------|
 | GET | `/health` | `{"status": "ok"}` |
+| POST | `/ask` | `{"answer": "...", "sources": [...]}` |
+
+## POST /ask
+
+Принимает вопрос, ищет через SearXNG, затем просит локальную модель Ollama
+ответить по найденным результатам. Нужны запущенные SearXNG и Ollama с
+загруженной моделью (`ollama pull qwen2.5-coder:7b`).
+
+```text
+curl -s http://127.0.0.1:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Что в FastAPI отвечает за валидацию данных?"}'
+```
+
+```json
+{
+  "answer": "За валидацию отвечает Pydantic [1]...",
+  "sources": [
+    {
+      "title": "FastAPI",
+      "url": "https://fastapi.tiangolo.com/",
+      "snippet": "FastAPI framework, high performance..."
+    }
+  ]
+}
+```
+
+Если модель недоступна, эндпоинт вернёт `503` с `{"detail": "модель недоступна"}`.
+Пустой `question` даёт `422`.
 
 ## Тесты
 

@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     ollama_embed_model: str = "nomic-embed-text"
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection: str = "devbrain"
+    searxng_base_url: str = "http://127.0.0.1:8888"
 
 
 def load_settings() -> Settings:

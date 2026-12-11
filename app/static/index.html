@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevBrain — Спросить</title>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 16px 64px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      color: #1f2328;
+      background: #f7f8fa;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.9rem;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.15rem;
+    }
+
+    .hint {
+      margin: 0 0 24px;
+      color: #59636e;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      font-weight: 600;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 12px;
+      font: inherit;
+      color: inherit;
+      border: 1px solid #c6ccd2;
+      border-radius: 8px;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: 2px solid #2f6feb;
+      outline-offset: 1px;
+      border-color: #2f6feb;
+    }
+
+    button {
+      align-self: flex-start;
+      padding: 10px 24px;
+      font: inherit;
+      font-weight: 600;
+      color: #ffffff;
+      background: #2f6feb;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background: #1f5bd4;
+    }
+
+    button:disabled {
+      background: #9db4dd;
+      cursor: progress;
+    }
+
+    .status {
+      margin: 0 0 16px;
+      color: #59636e;
+    }
+
+    .error {
+      margin: 0 0 16px;
+      padding: 12px 16px;
+      color: #8a1c1c;
+      background: #fbeaea;
+      border: 1px solid #f0c2c2;
+      border-radius: 8px;
+    }
+
+    section {
+      margin-bottom: 24px;
+    }
+
+    .answer {
+      padding: 16px 20px;
+      font-size: 1.1rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #ffffff;
+      border: 1px solid #dfe3e8;
+      border-radius: 8px;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    a {
+      color: #1f5bd4;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Спросить</h1>
+  <p class="hint">Задайте вопрос — DevBrain поищет в интернете и ответит локальной моделью.</p>
+
+  <form id="ask-form" novalidate>
+    <label for="question">Вопрос</label>
+    <textarea id="question" name="question" rows="3"
+      placeholder="Например: что нового в Python 3.12?" required></textarea>
+    <button id="ask-button" type="submit">Спросить</button>
+  </form>
+
+  <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <section id="answer-block" hidden>
+    <h2>Ответ</h2>
+    <div id="answer" class="answer"></div>
+  </section>
+
+  <section id="sources-block" hidden>
+    <h2>Источники</h2>
+    <ul id="sources"></ul>
+    <p id="sources-empty" class="hint" hidden>Источники не найдены.</p>
+  </section>
+</main>
+
+<script>
+  const form = document.getElementById("ask-form");
+  const input = document.getElementById("question");
+  const button = document.getElementById("ask-button");
+  const status = document.getElementById("status");
+  const error = document.getElementById("error");
+  const answerBlock = document.getElementById("answer-block");
+  const answer = document.getElementById("answer");
+  const sourcesBlock = document.getElementById("sources-block");
+  const sourcesList = document.getElementById("sources");
+  const sourcesEmpty = document.getElementById("sources-empty");
+
+  function setStatus(text) {
+    status.textContent = text;
+    status.hidden = !text;
+  }
+
+  function showError(text) {
+    error.textContent = text;
+    error.hidden = false;
+  }
+
+  function clearResult() {
+    error.hidden = true;
+    answerBlock.hidden = true;
+    sourcesBlock.hidden = true;
+    answer.textContent = "";
+    sourcesList.replaceChildren();
+    sourcesEmpty.hidden = true;
+  }
+
+  function renderSources(sources) {
+    const items = Array.isArray(sources) ? sources : [];
+    sourcesList.replaceChildren();
+    for (const item of items) {
+      const rawUrl = typeof item.url === "string" ? item.url : "";
+      const href = /^https?:\/\//i.test(rawUrl) ? rawUrl : "";
+      const label = document.createElement(href ? "a" : "span");
+      if (href) {
+        label.href = href;
+        label.target = "_blank";
+        label.rel = "noopener noreferrer";
+      }
+      label.textContent = item.title || rawUrl || "Источник";
+      const entry = document.createElement("li");
+      entry.append(label);
+      sourcesList.append(entry);
+    }
+    sourcesBlock.hidden = false;
+    sourcesEmpty.hidden = items.length > 0;
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const question = input.value.trim();
+
+    clearResult();
+    setStatus("");
+
+    if (!question) {
+      showError("Введите вопрос.");
+      input.focus();
+      return;
+    }
+
+    button.disabled = true;
+    setStatus("Модель думает…");
+
+    try {
+      const response = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+
+      if (response.status === 503) {
+        showError("Модель недоступна — проверь, что Ollama запущена.");
+        return;
+      }
+      if (!response.ok) {
+        showError("Сервис недоступен.");
+        return;
+      }
+
+      const data = await response.json();
+      answer.textContent = data.answer;
+      answerBlock.hidden = false;
+      renderSources(data.sources);
+    } catch (requestError) {
+      showError("Сервис недоступен.");
+    } finally {
+      setStatus("");
+      button.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

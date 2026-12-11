@@ -86,6 +86,7 @@ uv run uvicorn app.main:app --reload
 
 | Метод | Путь | Ответ |
 |-------|------|-------|
+| GET | `/` | страница «Спросить» |
 | GET | `/health` | `{"status": "ok"}` |
 | POST | `/ask` | `{"answer": "...", "sources": [...]}` |
 

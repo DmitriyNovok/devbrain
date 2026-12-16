@@ -13,7 +13,8 @@ def test_index_page_is_served() -> None:
 
     html = response.text
     assert '<html lang="ru">' in html
-    assert "Спросить" in html
+    assert "Поиск" in html
     assert 'id="question"' in html
+    assert 'id="clear-button"' in html
     assert 'id="ask-button"' in html
     assert "Модель думает" in html

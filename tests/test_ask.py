@@ -72,6 +72,51 @@ def test_ask_returns_answer_and_sources(
     assert "https://fastapi.tiangolo.com" in prompt
 
 
+def test_system_prompt_starts_with_today_line(
+    client: TestClient,
+    ollama: FakeOllamaClient,
+    install_search: Callable[[list[dict[str, str]]], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        answer_module,
+        "_today",
+        lambda: "Сегодня: 16 декабря 2026 года, день недели — среда.",
+    )
+    install_search(RESULTS)
+
+    response = client.post("/ask", json={"question": "Что?"})
+
+    assert response.status_code == 200
+    system, _ = ollama.calls[0]
+    assert system.startswith(
+        "Сегодня: 16 декабря 2026 года, день недели — среда.\n"
+    )
+    assert answer_module.SYSTEM_PROMPT in system
+
+
+def test_today_is_called_per_request(
+    client: TestClient,
+    ollama: FakeOllamaClient,
+    install_search: Callable[[list[dict[str, str]]], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dates = iter([
+        "Сегодня: 1 января 2026 года, день недели — среда.",
+        "Сегодня: 2 февраля 2026 года, день недели — суббота.",
+    ])
+    monkeypatch.setattr(answer_module, "_today", lambda: next(dates))
+    install_search(RESULTS)
+
+    for question in ("Вопрос один", "Вопрос два"):
+        response = client.post("/ask", json={"question": question})
+        assert response.status_code == 200
+
+    system_prompts = [ollama.calls[i][0] for i in range(2)]
+    assert system_prompts[0].startswith("Сегодня: 1 января 2026 года, день недели — среда.\n")
+    assert system_prompts[1].startswith("Сегодня: 2 февраля 2026 года, день недели — суббота.\n")
+
+
 def test_ask_returns_503_when_model_fails(
     client: TestClient,
     ollama: FakeOllamaClient,

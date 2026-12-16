@@ -1,8 +1,26 @@
+from datetime import datetime
 from typing import Any
 
 from app.services.web_search import web_search
 from core.config import load_settings
 from core.ollama import OllamaClient
+
+_MONTHS = (
+    "января", "февраля", "марта", "апреля", "мая", "июня",
+    "июля", "августа", "сентября", "октября", "ноября", "декабря",
+)
+_WEEKDAYS = (
+    "понедельник", "вторник", "среда", "четверг",
+    "пятница", "суббота", "воскресенье",
+)
+
+
+def _today() -> str:
+    now = datetime.now()
+    return (
+        f"Сегодня: {now.day} {_MONTHS[now.month - 1]} {now.year} года, "
+        f"день недели — {_WEEKDAYS[now.weekday()]}."
+    )
 
 SYSTEM_PROMPT = (
     "Ты — личный ассистент. Отвечай по-русски. Опирайся на переданные результаты "
@@ -34,5 +52,6 @@ async def answer_question(question: str) -> dict[str, Any]:
     results = await web_search(question, max_results=5)
     settings = load_settings()
     client = OllamaClient(settings.ollama_base_url, settings.ollama_chat_model)
-    answer = await client.generate(SYSTEM_PROMPT, _build_prompt(question, results))
+    system_prompt = f"{_today()}\n{SYSTEM_PROMPT}"
+    answer = await client.generate(system_prompt, _build_prompt(question, results))
     return {"answer": answer, "sources": results}

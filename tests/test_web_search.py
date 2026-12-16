@@ -133,3 +133,64 @@ def test_web_search_returns_empty_list_for_zero_limit(
     )
 
     assert asyncio.run(web_search_module.web_search("test", max_results=0)) == []
+
+
+def test_web_search_cleans_snippets_and_titles(
+    install_client: Callable[..., FakeAsyncClient],
+) -> None:
+    client = install_client(
+        response=make_response(
+            [
+                {
+                    "title": " <b>Заголовок</b>  пример ",
+                    "url": "https://example.com",
+                    "content": "<b>Жирный</b> текст&nbsp;с пробелом\nи таб",
+                }
+            ]
+        )
+    )
+
+    results = asyncio.run(web_search_module.web_search("test"))
+
+    assert results == [
+        {
+            "title": "Заголовок пример",
+            "url": "https://example.com",
+            "snippet": "Жирный текст с пробелом и таб",
+        }
+    ]
+
+
+def test_web_search_cleans_whitespace_only_snippet(
+    install_client: Callable[..., FakeAsyncClient],
+) -> None:
+    install_client(
+        response=make_response(
+            [{"title": "   \n\t  ", "url": "https://example.com", "content": "  \n\t "}]
+        )
+    )
+
+    results = asyncio.run(web_search_module.web_search("test"))
+
+    assert results == [{"title": "", "url": "https://example.com", "snippet": ""}]
+
+
+def test_web_search_cleans_html_entities(
+    install_client: Callable[..., FakeAsyncClient],
+) -> None:
+    install_client(
+        response=make_response(
+            [
+                {
+                    "title": "Title &amp; больше",
+                    "url": "https://example.com",
+                    "content": "Просто &quot;quoted&quot; и &amp; другое",
+                }
+            ]
+        )
+    )
+
+    results = asyncio.run(web_search_module.web_search("test"))
+
+    assert results[0]["title"] == "Title & больше"
+    assert results[0]["snippet"] == 'Просто "quoted" и & другое'

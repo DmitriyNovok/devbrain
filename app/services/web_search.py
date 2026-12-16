@@ -1,8 +1,20 @@
+import html
+import re
+
 import httpx2
 
 from core.config import load_settings
 
 _TIMEOUT_SECONDS = 10.0
+
+_TAG_PATTERN = re.compile(r"<[^>]*>")
+
+
+def _clean_snippet(text: str) -> str:
+    text = _TAG_PATTERN.sub("", text)
+    text = html.unescape(text)
+    text = text.replace("\xa0", " ")
+    return " ".join(text.split())
 
 
 async def web_search(query: str, max_results: int = 5) -> list[dict[str, str]]:
@@ -25,9 +37,9 @@ async def web_search(query: str, max_results: int = 5) -> list[dict[str, str]]:
     limit = max(max_results, 0)
     return [
         {
-            "title": item.get("title", ""),
+            "title": _clean_snippet(item.get("title", "")),
             "url": item.get("url", ""),
-            "snippet": item.get("content", ""),
+            "snippet": _clean_snippet(item.get("content", "")),
         }
         for item in payload.get("results", [])[:limit]
     ]

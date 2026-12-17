@@ -183,6 +183,8 @@
   const sourcesList = document.getElementById("sources");
   const sourcesEmpty = document.getElementById("sources-empty");
 
+  let controller = null;
+
   function setStatus(text) {
     status.textContent = text;
     status.hidden = !text;
@@ -239,32 +241,72 @@
       return;
     }
 
+    controller = new AbortController();
+    const current = controller;
     button.disabled = true;
-    setStatus("Модель думает…");
+    setStatus("Думаю");
 
     try {
-      const response = await fetch("/ask", {
+      const response = await fetch("/ask/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question }),
+        signal: current.signal,
       });
 
-      if (response.status === 503) {
-        showError("Модель недоступна — проверь, что Ollama запущена.");
-        return;
-      }
       if (!response.ok) {
-        showError("Сервис недоступен.");
+        showError(
+          response.status === 503
+            ? "Модель недоступна — проверь, что Ollama запущена."
+            : "Сервис недоступен."
+        );
         return;
       }
 
-      const data = await response.json();
-      answer.textContent = data.answer;
-      answerBlock.hidden = false;
-      renderSources(data.sources);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      const handleEvent = (name, data) => {
+        if (name === "sources") {
+          renderSources(JSON.parse(data));
+        } else if (name === "token") {
+          answer.textContent += JSON.parse(data).text;
+          answerBlock.hidden = false;
+        } else if (name === "error") {
+          showError("Модель недоступна — проверь, что Ollama запущена.");
+        }
+      };
+
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) {
+          break;
+        }
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split("\n\n");
+        buffer = blocks.pop();
+        for (const block of blocks) {
+          let name = "message";
+          let data = "";
+          for (const line of block.split("\n")) {
+            if (line.startsWith("event: ")) {
+              name = line.slice(7);
+            } else if (line.startsWith("data: ")) {
+              data += line.slice(6);
+            }
+          }
+          if (data) {
+            handleEvent(name, data);
+          }
+        }
+      }
     } catch (requestError) {
-      showError("Сервис недоступен.");
+      if (!current.signal.aborted) {
+        showError("Сервис недоступен.");
+      }
     } finally {
+      controller = null;
       setStatus("");
       button.disabled = false;
     }
@@ -279,6 +321,10 @@
   });
 
   clearButton.addEventListener("click", () => {
+    if (controller) {
+      controller.abort();
+      controller = null;
+    }
     input.value = "";
     clearResult();
     input.focus();

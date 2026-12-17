@@ -1,9 +1,10 @@
+from collections.abc import AsyncIterator
 from datetime import datetime
 from typing import Any
 
 from app.services.web_search import web_search
 from core.config import load_settings
-from core.ollama import OllamaClient
+from core.ollama import OllamaClient, OllamaError
 
 _MONTHS = (
     "января", "февраля", "марта", "апреля", "мая", "июня",
@@ -55,3 +56,23 @@ async def answer_question(question: str) -> dict[str, Any]:
     system_prompt = f"{_today()}\n{SYSTEM_PROMPT}"
     answer = await client.generate(system_prompt, _build_prompt(question, results))
     return {"answer": answer, "sources": results}
+
+async def stream_answer(question: str) -> AsyncIterator[dict[str, Any]]:
+    """Отдаёт события: источники сразу, токены по мере генерации, ошибки, завершение."""
+    results = await web_search(question, max_results=5)
+    yield {"type": "sources", "sources": results}
+
+    settings = load_settings()
+    client = OllamaClient(settings.ollama_base_url, settings.ollama_chat_model)
+    system_prompt = f"{_today()}\n{SYSTEM_PROMPT}"
+    try:
+        async for chunk in client.generate_stream(
+            system_prompt,
+            _build_prompt(question, results),
+        ):
+            yield {"type": "token", "text": chunk}
+    except OllamaError:
+        yield {"type": "error", "message": "модель недоступна"}
+        return
+
+    yield {"type": "done"}

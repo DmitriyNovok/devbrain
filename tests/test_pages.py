@@ -17,4 +17,4 @@ def test_index_page_is_served() -> None:
     assert 'id="question"' in html
     assert 'id="clear-button"' in html
     assert 'id="ask-button"' in html
-    assert "Модель думает" in html
+    assert "Думаю" in html

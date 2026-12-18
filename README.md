@@ -88,7 +88,7 @@ uv run uvicorn app.main:app --reload
 | Метод | Путь | Ответ |
 |-------|------|-------|
 | GET | `/` | страница «Поиск» |
-| GET | `/health` | `{"status": "ok"}` |
+| GET | `/health` | `{"status": "ok", "version": "0.1.0"}` |
 | POST | `/ask` | `{"answer": "...", "sources": [...]}` |
 | POST | `/ask/stream` | поток событий `sources` / `token` / `error` / `done` (SSE) |
 

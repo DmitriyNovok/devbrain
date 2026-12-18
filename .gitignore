@@ -223,5 +223,5 @@ __marimo__/
 .streamlit/secrets.toml
 
 /.openidea
-LEARNING_LOG.md
+/LEARNING_LOG.md
 /LEARNING_PLAN.md

@@ -1,0 +1,82 @@
+[
+  {
+    "question": "Какая минимальная версия Python нужна проекту?",
+    "title": "README",
+    "url": "https://example.com/readme",
+    "context": "Проект написан на Python. Минимальная поддерживаемая версия — Python 3.12.",
+    "must_contain": ["3.12"],
+    "forbid": ["3.8"]
+  },
+  {
+    "question": "На каком порту слушает HTTP API Qdrant?",
+    "title": "Qdrant docs",
+    "url": "https://qdrant.tech/documentation/",
+    "context": "Qdrant HTTP API доступен на порту 6333. Отдельный gRPC API работает на порту 6334.",
+    "must_contain": ["6333"],
+    "forbid": ["9200"]
+  },
+  {
+    "question": "Какой функцией в PHP склеить массив в строку?",
+    "title": "PHP strings",
+    "url": "https://php.net/implode",
+    "context": "Функция implode() объединяет элементы массива в строку с указанным разделителем.",
+    "must_contain": ["implode"],
+    "forbid": ["str_split"]
+  },
+  {
+    "question": "Как в тестах Laravel подменить HTTP-запросы к внешнему API?",
+    "title": "Laravel HTTP tests",
+    "url": "https://laravel.com/docs/http-client",
+    "context": "В тестах Laravel используется фасад Http с методом fake: Http::fake([...]).",
+    "must_contain": ["fake"],
+    "forbid": ["curl_exec"]
+  },
+  {
+    "question": "Какой командой посмотреть последние 5 коммитов?",
+    "title": "Git basics",
+    "url": "https://git-scm.com/docs/git-log",
+    "context": "Чтобы показать последние пять коммитов, выполните команду git log -n 5.",
+    "must_contain": ["git log"],
+    "forbid": ["git push"]
+  },
+  {
+    "question": "Что возвращает функция len() в Python?",
+    "title": "Python builtins",
+    "url": "https://docs.python.org/3/library/functions.html",
+    "context": "Встроенная функция len() возвращает количество элементов в контейнере: символов в строке или элементов в списке.",
+    "must_contain": ["элемент"],
+    "forbid": ["байт"]
+  },
+  {
+    "question": "Как в Python превратить JSON-строку в словарь?",
+    "title": "json module",
+    "url": "https://docs.python.org/3/library/json.html",
+    "context": "Для разбора JSON из строки используется функция json.loads(), а для обратной сериализации — json.dumps(). Не используйте eval().",
+    "must_contain": ["json.loads"],
+    "forbid": ["eval("]
+  },
+  {
+    "question": "Сколько параллельных сессий разрешает Orbito-9 на один аккаунт?",
+    "title": "Orbito manual",
+    "url": "https://orbito.example/limits",
+    "context": "Сервис Orbito-9 поддерживает максимум 14 параллельных сессий на один аккаунт.",
+    "must_contain": ["14"],
+    "forbid": ["12"]
+  },
+  {
+    "question": "На каком адресе работает локальный SearXNG?",
+    "title": "SearXNG config",
+    "url": "https://example.com/searxng",
+    "context": "SearXNG в проекте слушает 127.0.0.1 на порту 8888, стандартный порт 8080 не используется.",
+    "must_contain": ["8888"],
+    "forbid": []
+  },
+  {
+    "question": "Сколько дней в декабре?",
+    "title": "Calendar",
+    "url": "https://example.com/calendar",
+    "context": "Декабрь — двенадцатый месяц года, в нём ровно 31 день.",
+    "must_contain": ["31"],
+    "forbid": ["30 дней"]
+  }
+]
